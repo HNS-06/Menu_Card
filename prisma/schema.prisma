@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model RestaurantSettings {
+  id            String   @id @default("default-restaurant")
+  name          String   @default("The Royal Feast")
+  logo          String   @default("https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200&auto=format&fit=crop&q=80")
+  coverImage    String   @default("https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&auto=format&fit=crop&q=80")
+  description   String   @default("Authentic Indian culinary experience with hand-crafted spices and traditional recipes.")
+  phone         String   @default("+91 98765 43210")
+  address       String   @default("123 Heritage Lane, MG Road, Kochi, Kerala")
+  mapLocation   String   @default("https://maps.google.com")
+  openingHours  String   @default("11:00 AM - 11:00 PM")
+  currency      String   @default("₹")
+  taxRate       Float    @default(5.0)
+  serviceCharge Float    @default(0.0)
+  theme         String   @default("classic")
+  updatedAt     DateTime @updatedAt
+}
+
+model Category {
+  id           String     @id @default(cuid())
+  name         String
+  slug         String     @unique
+  icon         String     @default("Utensils")
+  displayOrder Int        @default(0)
+  items        FoodItem[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model FoodItem {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  description     String
+  categoryId      String
+  category        Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  price           Float
+  image           String
+  variants        String   @default("[]") // JSON string: [{id, name, price}]
+  addons          String   @default("[]") // JSON string: [{id, name, price}]
+  ingredients     String   @default("[]") // JSON string: string[]
+  allergens       String   @default("[]") // JSON string: string[]
+  tags            String   @default("[]") // JSON string: string[]
+  spiceLevel      String   @default("MEDIUM") // MILD, MEDIUM, HOT, NONE
+  dietaryType     String   @default("NON_VEG") // VEG, NON_VEG, VEGAN
+  preparationTime String   @default("15-20 min")
+  calories        Int?
+  protein         String?  @default("25g")
+  carbs           String?  @default("45g")
+  fat             String?  @default("15g")
+  rating          Float    @default(4.8)
+  isPopular       Boolean  @default(false)
+  isFeatured      Boolean  @default(false)
+  isAvailable     Boolean  @default(true)
+  displayOrder    Int      @default(0)
+  viewsCount      Int      @default(0)
+  ordersCount     Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  reviews         Review[]
+}
+
+model RestaurantTable {
+  id          String   @id @default(cuid())
+  number      String   @unique
+  sessionCode String   @default("active")
+  createdAt   DateTime @default(now())
+}
+
+model Order {
+  id           String      @id @default(cuid())
+  orderNumber  Int         @default(100)
+  tableNumber  String
+  customerName String?
+  status       String      @default("PENDING") // PENDING, ACCEPTED, PREPARING, READY, SERVED, CANCELLED
+  totalAmount  Float
+  discount     Float       @default(0)
+  couponCode   String?
+  notes        String?
+  items        OrderItem[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  foodItemId  String
+  name        String
+  price       Float
+  quantity    Int
+  variantName String?
+  addons      String   @default("[]")
+}
+
+model Coupon {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  description    String
+  discountType   String   @default("PERCENTAGE") // PERCENTAGE or FIXED
+  discountValue  Float
+  minOrderAmount Float    @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+}
+
+model TableAlert {
+  id          String   @id @default(cuid())
+  tableNumber String
+  requestType String   @default("WATER") // WATER, BILL, CUTLERY, STAFF
+  status      String   @default("PENDING") // PENDING, RESOLVED
+  createdAt   DateTime @default(now())
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  foodItemId   String
+  foodItem     FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+  customerName String   @default("Guest")
+  rating       Float    @default(5.0)
+  comment      String?
+  createdAt    DateTime @default(now())
+}
+
+model TableReservation {
+  id           String   @id @default(cuid())
+  customerName String
+  phone        String
+  email        String?
+  date         String
+  time         String
+  guestsCount  Int      @default(2)
+  status       String   @default("PENDING") // PENDING, CONFIRMED, CANCELLED
+  notes        String?
+  createdAt    DateTime @default(now())
+}
